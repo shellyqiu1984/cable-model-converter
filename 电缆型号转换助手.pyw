@@ -29,7 +29,7 @@ from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, ttk
 
 APP_TITLE = "电缆型号转换助手"
-APP_VERSION = "1.1"
+APP_VERSION = "1.3"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
@@ -460,6 +460,7 @@ class AssistantApp(tk.Tk):
                            command=lambda: self.adjust_quote_price("cu"))
         m_file.add_command(label="铝（出厂价 → 铝电缆报价）…",
                            command=lambda: self.adjust_quote_price("al"))
+        m_file.add_command(label="清空红本价格（换一份红本用）…", command=self.clear_redbook_price)
         m_file.add_command(label="清空已填价格", command=self.clear_all_prices)
         m_file.add_separator()
         m_file.add_command(label="一键导出…", command=self.export_all, accelerator="Ctrl+S")
@@ -550,6 +551,8 @@ class AssistantApp(tk.Tk):
                    command=self.import_redbook_prices).pack(side="left", pady=8)
         ttk.Button(inner, text="保存红本价格", width=12, style="Purple.TButton",
                    command=self.save_redbook_prices).pack(side="left", padx=(8, 0), pady=8)
+        ttk.Button(inner, text="清空红本", width=10, style="Red.TButton",
+                   command=self.clear_redbook_price).pack(side="left", padx=(8, 0), pady=8)
         ttk.Button(inner, text="出厂价", width=8, style="Amber.TButton",
                    command=self.adjust_cost_price).pack(side="left", padx=(8, 0), pady=8)
         ttk.Button(inner, text="铜", width=6, style="Copper.TButton",
@@ -1143,6 +1146,45 @@ class AssistantApp(tk.Tk):
             "· 点「清空」只清空清单，红本价格会保留；\n"
             "· 重新导入清单时会自动套用这些价格；\n"
             "· 想彻底清掉价格，用菜单 文件 → 清空已填价格。")
+
+    def clear_redbook_price(self):
+        """单独清空红本价格（价格库 + 行上的红本价），方便换一份红本重新导入。
+
+        只动价格：清单、型号匹配、用户映射库都不受影响。
+        """
+        has_lib = bool(self.price_entries) or os.path.exists(PRICE_LIB_PATH)
+        has_row = any(r.base_price is not None for r in self.rows)
+        if not (has_lib or has_row):
+            messagebox.showinfo("提示", "当前没有红本价格。")
+            return
+        if not messagebox.askyesno(
+                "清空红本价格",
+                "确定清空红本价格吗？\n\n"
+                "· 只清除红本价格（含已保存的价格库）；\n"
+                "· 清单、型号对应关系不受影响；\n"
+                "· 清空后可以导入另一份红本价格表。"):
+            return
+        self.price_entries = []
+        self.price_source = ""
+        self._price_meta = {}
+        try:
+            if os.path.exists(PRICE_LIB_PATH):
+                os.remove(PRICE_LIB_PATH)
+        except Exception:
+            pass
+        n = 0
+        for row in self.rows:
+            if row.base_price is not None:
+                row.base_price = None
+                row.cost_price = None
+                row.price = None
+                row.price_inc = None
+                n += 1
+        if self.rows:
+            self.refresh_rows()
+            self._report_stats()
+        self.lbl_price.config(text="红本价格：未导入")
+        self.set_status(f"已清空红本价格（{n} 行），可以导入新的红本价格表。")
 
     def import_redbook_prices(self):
         """导入红本单价表，按“电子红本型号（江南型号）”自动匹配单价。"""
