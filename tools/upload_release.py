@@ -56,9 +56,11 @@ def main() -> int:
     if not os.path.exists(zip_path):
         print("找不到文件:", zip_path)
         return 2
-    name = os.path.basename(zip_path)
-    m = re.search(r"v?(\d+\.\d+)", name)
+    src_name = os.path.basename(zip_path)
+    m = re.search(r"v?(\d+\.\d+)", src_name)
     tag = sys.argv[3] if len(sys.argv) > 3 else ("v" + m.group(1) if m else "v1.0")
+    # 附件名用纯 ASCII：中文名会被 GitHub 截断成 “_v1.3.zip”
+    name = f"cable-model-converter-{tag}-win64.zip"
     size = os.path.getsize(zip_path)
     print(f"文件: {name}（{size/1024/1024:.1f} MB）| tag: {tag}")
 
