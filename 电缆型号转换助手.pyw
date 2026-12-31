@@ -29,7 +29,7 @@ from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, ttk
 
 APP_TITLE = "电缆型号转换助手"
-APP_VERSION = "1.3"
+APP_VERSION = "1.6"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
@@ -408,6 +408,21 @@ class AssistantApp(tk.Tk):
                   bordercolor=[("active", "#FBBF24"), ("pressed", "#FBBF24")])
         _color_btn("Purple.TButton", "#7C3AED", "#6D28D9")   # 保存红本价格
 
+        # 小号彩色按钮（底部确认区 / 套价区用，避免太宽）
+        def _color_btn_small(name, bg, hover):
+            style.configure(name, padding=(10, 5), background=bg, foreground="#FFFFFF",
+                            bordercolor=bg, relief="flat", font=(FONT_UI, 9, "bold"))
+            style.map(name, background=[("active", hover), ("pressed", hover)],
+                      foreground=[("active", "#FFFFFF"), ("pressed", "#FFFFFF")],
+                      bordercolor=[("active", hover), ("pressed", hover)],
+                      relief=[("pressed", "flat")])
+
+        _color_btn_small("SmallBlue.TButton", "#2563EB", "#1D4ED8")
+        _color_btn_small("SmallGreen.TButton", "#059669", "#047857")
+        _color_btn_small("SmallRed.TButton", "#DC2626", "#B91C1C")
+        _color_btn_small("SmallTeal.TButton", "#0891B2", "#0E7490")
+        _color_btn_small("SmallIndigo.TButton", "#4F46E5", "#4338CA")
+
         # 主按钮：蓝底白字
         style.configure("Primary.TButton", padding=(16, 8), background=C_PRIMARY,
                         foreground="#FFFFFF", bordercolor=C_PRIMARY, relief="flat",
@@ -440,8 +455,9 @@ class AssistantApp(tk.Tk):
         style.map("TNotebook.Tab",
                   background=[("selected", C_PRIMARY), ("active", C_PRIMARY_LT)],
                   foreground=[("selected", "#FFFFFF"), ("active", C_TEXT)],
-                  font=[("selected", (FONT_UI, 10, "bold"))],
-                  expand=[("selected", (0, 0, 0, 2))])
+                  font=[("selected", (FONT_UI, 11, "bold"))],
+                  padding=[("selected", (20, 10))],
+                  expand=[("selected", (0, 2, 0, 0))])
         style.configure("Status.TLabel", background=C_CARD, foreground=C_MUTED)
 
     # ---------------- 菜单 ----------------
@@ -642,7 +658,7 @@ class AssistantApp(tk.Tk):
                  ("gw", "国网型号（候选）", 300, "w"),
                  ("hb", "电子红本型号", 180, "w")]
         self.tv_cand = ttk.Treeview(cand_box, columns=[c[0] for c in ccols], show="headings",
-                                    selectmode="browse", height=7)
+                                    selectmode="browse", height=5)
         for key, title, width, anchor in ccols:
             self.tv_cand.heading(key, text=title)
             self.tv_cand.column(key, width=width, anchor=anchor, stretch=(key == "gw"))
@@ -680,13 +696,23 @@ class AssistantApp(tk.Tk):
 
         btns = tk.Frame(edit_box, bg=C_BG)
         btns.grid(row=3, column=0, columnspan=4, sticky="we", padx=6, pady=(6, 8))
-        ttk.Button(btns, text="确认并记住", command=lambda: self.confirm_current(remember=True),
-                   width=12).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="仅本次应用", command=lambda: self.confirm_current(remember=False),
+        ttk.Button(btns, text="确认并记住", style="SmallBlue.TButton",
+                   command=lambda: self.confirm_current(remember=True),
                    width=11).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="取消该记录", command=self.forget_current,
-                   width=11).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="复制国网型号", command=self.copy_gw, width=12).pack(side="left")
+        ttk.Button(btns, text="仅本次应用", style="SmallGreen.TButton",
+                   command=lambda: self.confirm_current(remember=False),
+                   width=10).pack(side="left", padx=(0, 6))
+        ttk.Button(btns, text="取消该记录", style="SmallRed.TButton",
+                   command=self.forget_current,
+                   width=10).pack(side="left", padx=(0, 6))
+        ttk.Button(btns, text="复制国网型号", style="SmallTeal.TButton",
+                   command=self.copy_gw, width=11).pack(side="left")
+
+        # 底部确认区优先占位：窗口再小也留在版面里，表格自适应剩余高度
+        bottom.pack_forget()
+        wrap.pack_forget()
+        bottom.pack(side="bottom", fill="x", padx=6, pady=(4, 6))
+        wrap.pack(side="top", fill="both", expand=True, padx=6, pady=2)
 
     # ---- 标签页 2：报价明细 ----
 
@@ -755,14 +781,20 @@ class AssistantApp(tk.Tk):
         tk.Label(price_box, text="税率%", bg=C_BG, font=(FONT_UI, 9)).pack(side="left", padx=(12, 4))
         self.var_tax = tk.StringVar(value=str(self.cfg.get("default_tax", 13.0)))
         ttk.Entry(price_box, textvariable=self.var_tax, width=8).pack(side="left")
-        ttk.Button(price_box, text="应用到所选行", width=13,
+        ttk.Button(price_box, text="应用到所选行", width=12, style="SmallBlue.TButton",
                    command=self.apply_price_selected).pack(side="left", padx=(14, 6))
-        ttk.Button(price_box, text="应用到相同物料", width=14,
+        ttk.Button(price_box, text="应用到相同物料", width=13, style="SmallIndigo.TButton",
                    command=self.apply_price_same_material).pack(side="left", padx=(0, 6))
-        ttk.Button(price_box, text="清除所选单价", width=12,
+        ttk.Button(price_box, text="清除所选单价", width=11, style="SmallRed.TButton",
                    command=self.clear_price_selected).pack(side="left")
         self.lbl_sel = tk.Label(price_box, text="", bg=C_BG, fg=C_MUTED, font=(FONT_UI, 9))
         self.lbl_sel.pack(side="right", padx=8)
+
+        # 套价区优先占位：窗口再小也留在版面里
+        price_box.pack_forget()
+        wrap.pack_forget()
+        price_box.pack(side="bottom", fill="x", padx=6, pady=(4, 6))
+        wrap.pack(side="top", fill="both", expand=True, padx=6, pady=2)
         self.tv_rows.bind("<<TreeviewSelect>>", self.on_rows_select)
 
     # ---------------- 状态栏 ----------------
